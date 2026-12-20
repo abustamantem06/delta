@@ -1,0 +1,52 @@
+# One-time setup
+
+The maintainer does these steps once. They connect the repo to Claude, Cloudflare and GitHub's gates. Each step ends with a check.
+
+## 1. Claude in GitHub
+
+1. In a Claude Code session inside this repo, run `/install-github-app` and pick this repository.
+2. When asked how to authenticate, choose the **Claude subscription** (it runs `claude setup-token` and stores `CLAUDE_CODE_OAUTH_TOKEN` as a repo secret). Do not use an API key.
+
+Check: Settings → Secrets and variables → Actions lists `CLAUDE_CODE_OAUTH_TOKEN`, and the Claude GitHub App appears under Settings → GitHub Apps.
+
+## 2. Cloudflare
+
+1. Create a free Cloudflare account. Under Workers & Pages, make sure your `workers.dev` subdomain is enabled.
+2. My Profile → API Tokens → Create token → **Custom token**: permission Account → Workers Scripts → Edit, account resources limited to your one account. Copy the token.
+3. Copy your **Account ID** (Workers & Pages overview, right sidebar).
+4. Do this after creating the `production` environment in step 3. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as **environment secrets on `production`**, not as repository secrets. Repository secrets can be read by a workflow on any branch, which would get around the approval gate.
+5. Workers & Pages → Create → Import a repository → this repo. Settings:
+   - Project name: `delta` (must match `apps/web/wrangler.jsonc`)
+   - Root directory: `/`
+   - Build command: `pnpm install --frozen-lockfile && pnpm --filter web build`
+   - Deploy command: `cd apps/web && npx wrangler versions upload`
+   - Non-production branch deploy command: `cd apps/web && npx wrangler versions upload`
+   - Builds for non-production branches: enabled
+   - Environment variable `NODE_VERSION` = `22`
+
+   Both deploy commands only **upload** a version with a preview URL. Production changes go through the **Release** workflow. Known limit: Workers Builds runs branch code with its own Cloudflare build token, so this holds for honest code; the PR review and the maintainer's merge are the backstop.
+
+Check: Settings → Environments → `production` lists both secrets, Settings → Secrets → Actions does not, and the first build finishes and the Cloudflare dashboard shows a version for `delta`.
+
+## 3. GitHub gates
+
+1. Settings → Environments → New environment `production`:
+   - Required reviewers: the maintainer
+   - Deployment branches and tags: selected branches → `main`
+2. Settings → Rules → Rulesets → New branch ruleset:
+   - Name `main`, enforcement **Active**, target the default branch
+   - Restrict deletions, Block force pushes
+   - Require a pull request before merging (0 approvals: GitHub doesn't let you approve your own PR, so the gate is the maintainer's merge)
+   - Require conversation resolution
+   - Require status checks: `verify` and `claude-review`
+   - No bypass list
+
+Check: Settings shows the active ruleset and the `production` environment with a required reviewer.
+
+## 4. Optional: GitHub CLI
+
+`brew install gh && gh auth login` (personal account). Claude uses it to open PRs and, later, to babysit them.
+
+## After setup
+
+Follow Task 6 of `docs/superpowers/plans/2026-12-19-foundation.md`: open the Foundation PR, watch CI, the preview URL and Claude's review, merge, then run **Release**.

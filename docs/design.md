@@ -14,6 +14,7 @@ Status: draft for approval. Date: 2026-12-19. Owner: maintainer.
 The maintainer wants a public project where the whole AI-native SDLC playbook (claude.com, Aug 2026) runs for real: first a small release, then many changes through the loop, so the process and its benefits are visible over time. The product is a direct competitor to LoL Math (lolmath.pages.dev), a League build calculator and item optimizer, differentiated by a **simpler UX**. It is our own design, not a copy of their site.
 
 Success looks like:
+
 1. v1 is live: a player gets correct numbers for a build in a few clicks, on desktop and mobile.
 2. Every change after the foundation travels the loop: `intent.md` → `spec.md` → `plan.md` → PR with Claude review → the maintainer merges → approved release → monitored → a probe failure or a new patch writes the next `intent.md`.
 3. By backlog item 010, `METRICS.md` shows measured outcomes (time from intent to merge, first-pass merges, review rounds, defects caught before vs after release).
@@ -21,6 +22,7 @@ Success looks like:
 ## 2. Goals, non-goals, anti-goals
 
 **Goals (v1, the calculator)**
+
 - Champion picker (search by name), level 1–18.
 - Up to 6 item slots with a searchable picker: completed Summoner's Rift items plus boots. The current patch's items only.
 - Target: presets (squishy, bruiser, tank, as HP/armor/MR at a chosen level) or custom numbers.
@@ -30,6 +32,7 @@ Success looks like:
 - The full playbook set up in the repo (section 8).
 
 **Simple UX rules (the differentiator; owned by the `ux-policy` skill)**
+
 - One screen. No sign-up, no ads, no modal chains.
 - Results update as you change anything. There is no Calculate button.
 - Good defaults: a popular champion, level 11, the squishy target.
@@ -37,6 +40,7 @@ Success looks like:
 - Mobile works as well as desktop.
 
 **Non-goals for v1 (planned backlog, section 9)**
+
 - Ability damage, item passives and on-hit effects, runes, the build optimizer, shareable URLs, other maps or modes.
 - v1 is honest about this: the results panel says "Includes champion and item stats. Item passives and abilities coming soon."
 - **Special cases (Claude's call):** some passives change core stats or how autos work, so ignoring them would give wrong numbers. A small, reviewed `packages/data/special-cases.json` lists them:
@@ -45,6 +49,7 @@ Success looks like:
   - An eval fails if a champion or item with a known special case has neither a model nor a warning.
 
 **Anti-goals (a failure even if it works)**
+
 - Wrong numbers presented as right. Every formula is cited and covered by evals with known values.
 - A cluttered screen. If a feature makes the main screen busier, it goes behind progressive disclosure.
 - Process theater: a playbook file nothing reads or enforces.
@@ -62,13 +67,13 @@ Success looks like:
 
 ## 4. Approaches considered
 
-| Approach | Trade-off | Verdict |
-|---|---|---|
-| Next.js (SSG) on Vercel | Polished previews, but heavy for one interactive screen, and Hobby is non-commercial only | Rejected |
-| Static site on GitHub Pages | Simplest hosting, but no PR previews and no rollback command, both of which the playbook needs | Rejected |
-| Vite + React SPA + a small API backend | A server for nothing: everything can be computed in the browser from static data | Rejected |
+| Approach                                                                                        | Trade-off                                                                                                                              | Verdict    |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Next.js (SSG) on Vercel                                                                         | Polished previews, but heavy for one interactive screen, and Hobby is non-commercial only                                              | Rejected   |
+| Static site on GitHub Pages                                                                     | Simplest hosting, but no PR previews and no rollback command, both of which the playbook needs                                         | Rejected   |
+| Vite + React SPA + a small API backend                                                          | A server for nothing: everything can be computed in the browser from static data                                                       | Rejected   |
 | **Vite + React + TypeScript static SPA, pure engine package, Cloudflare Workers static assets** | No backend to run or secure. Instant updates in the browser. Workers Builds posts a preview URL on each PR. `wrangler rollback`. Free. | **Chosen** |
-| Svelte or Solid instead of React | Smaller bundles, but React is what agents and most contributors know best | Rejected |
+| Svelte or Solid instead of React                                                                | Smaller bundles, but React is what agents and most contributors know best                                                              | Rejected   |
 
 Claude's call (the maintainer delegated the stack).
 
@@ -134,6 +139,7 @@ No LLM in the product or the pipeline. The data transform is deterministic.
 │ footer: Riot legal boilerplate                                      │
 └─────────────────────────────────────────────────────────────────────┘
 ```
+
 - Mobile: You, Build, Target and Results stack vertically, with results pinned at the top.
 - The item picker filters as you type, groups items by role tags, and shows gold and stats on hover or focus.
 - Accessible: keyboard throughout, visible focus, contrast, alt text on icons.
@@ -158,14 +164,17 @@ No LLM in the product or the pipeline. The data transform is deterministic.
 "Stand-in" marks where a free personal setup can't do the exact thing, and what replaces it.
 
 ### Plan
+
 - **Capture as intent.md:** `intent/TEMPLATE.md` (problem, proposed outcome, affected users and systems, constraints, open questions). An `/intent` skill interviews you and opens the intent as a PR. **Merging it = accepted.** Public feature requests come in as GitHub issues through an issue form. **Only after the maintainer adds the `triage` label** does a read-only Claude job turn the issue into a draft intent PR, with no write access to code. Strangers can't spend Claude usage.
 - **Source of truth:** the repo (the playbook's configuration a). Issues link to intent IDs.
 
 ### Design
+
 - **Requirements and design:** the `/spec` skill turns an accepted intent into `spec.md`, guided by the `game-math`, `ux-policy` and `secure-web-review` skills, and flags conflicts. Run by hand first, then automated: `spec-on-intent.yml` drafts `spec.md` as a PR when an intent PR merges. **Merging the spec = approved.**
 - **Claude Design** stand-in: the spec carries an ASCII or HTML mock, and Playwright screenshots are compared against it.
 
 ### Build
+
 - **Plan mode as default:** every build session starts in plan mode with `intent.md` + `spec.md`. The approved `plan.md` is committed next to them, and departures update it in the same PR. `REVIEW.md`'s compliance pass checks the diff against it.
 - **Auto mode:** turned on once hooks, skills and `pnpm verify` exist (end of the foundation), for work with a tight spec, small blast radius and test coverage. `CLAUDE.md` says which work qualifies.
 - **CLAUDE.md:** under one page: Commands, Verification (with success signals), Conventions, Architecture, "Things Claude gets wrong". A mistake made twice gets a line.
@@ -180,10 +189,12 @@ No LLM in the product or the pipeline. The data transform is deterministic.
   - `researcher`
 
 ### Test
+
 - **Feedback loop:** `pnpm verify` (typecheck, lint, boundaries, unit tests, engine evals, build) exits non-zero on failure. `pnpm e2e` runs Playwright. `CLAUDE.md` shows the healthy output, and "done" requires pasting it. Bugs: failing test first and committed, then the fix with the test untouched (fix-mode hook).
 - **Continuous evals in CI:** §6. `agent-evals.yml` is gated on pass rate.
 
 ### Deploy
+
 - **AI in the PR review loop:** `claude-review.yml` (claude-code-action) reviews every PR against `REVIEW.md`:
   - passes for bugs, security, and compliance with spec and plan
   - Important vs Nit, with nits capped at 5
@@ -200,39 +211,43 @@ No LLM in the product or the pipeline. The data transform is deterministic.
 - **CI/CD integration:** read-only Claude first: when CI fails, a step runs `claude -p` to triage the log into a PR comment. Write steps only ever produce PRs. No production credentials in agent jobs.
 
 ### Maintain
+
 - **Closing the loop:** `probe.yml` runs every 15 minutes. Playwright loads production, runs 3 golden builds and compares the numbers. It records pass/fail, load time and JS errors to a CSV on a `metrics` branch. `ops/detect` (TypeScript, unit tested, no model) applies rolling bands with Western Electric rules from `ops/bands.yaml`:
   - beyond 1σ: log only
   - beyond 2σ: read-only `claude -p` diagnosis, posted as an issue with a draft `intent.md`
   - beyond 3σ, or any wrong golden number: also opens the intent PR and suggests the pre-approved rollback, which still needs approval
-  Each fix adds an eval.
+    Each fix adds an eval.
 - **Patch watch:** `patch-watch.yml` runs daily. On a new Data Dragon version it runs the pipeline and opens a PR with the new patch data, the change summary, `intent/NNN-patch-X/intent.md` and the eval results. **This happens every two weeks, for real.**
 - **Recurring scans:** Claude Security stand-in (Enterprise only). `security-scan.yml` runs weekly: `claude -p` with `secure-web-review`, plus `pnpm audit` and gitleaks. Findings become issues or intents, and each fixed class of bug adds an eval.
 - **Claude on call:** Claude Tag stand-in (Slack). An issue labeled `incident` triggers claude-code-action. It checks production, recent releases and probe data, replies in the thread, and opens a PR adding the post-mortem to `ops/lessons.md`.
 
 ### Claude usage budget
+
 Everything in CI runs on the maintainer's subscription and shares limits with their own sessions. The defaults below fit the maintainer's current plan:
+
 - Claude PR review runs on every PR when it's opened, and again on each new push. Drafts are skipped.
 - Agent evals run on PRs that touch `CLAUDE.md` or `.claude/**`, and **nightly**.
 - Probe diagnosis is capped at **5 Claude runs per day**. After that, issues are opened without a diagnosis.
 - Patch-watch PRs get the normal review. The security scan runs weekly.
-All of these live in one config file (`.github/claude-budget.yml`), so tuning them is a one-line PR. If CI starts eating into the maintainer's own session limits, review moves to "ready for review only" first.
+  All of these live in one config file (`.github/claude-budget.yml`), so tuning them is a one-line PR. If CI starts eating into the maintainer's own session limits, review moves to "ready for review only" first.
 
 ### Measuring benefits
+
 `METRICS.md` gets one row per merged intent: intent → spec → plan → merge timestamps, review rounds, whether it merged on the first try, and whether there were defects after release. It's filled in by a small script from git and GitHub data at release time. It is how the demo shows the benefits, not just the process.
 
 ## 9. Backlog after v1 (each item exercises different plays)
 
-| # | Change | Plays it exercises |
-|---|---|---|
-| 002 | Target = an enemy champion at a level + their items | Full loop on a feature, plan mode, verifier screenshots |
-| 003 | Bug: % armor pen and lethality applied in the wrong order (a real one if it appears, otherwise a seeded one, labeled as such) | Failing test first, fix-mode hook |
-| 004 | Item compare: swap one slot and see the difference in every number | UX skill, design stage |
-| 005 | Ability damage (Q/W/E/R) from CommunityDragon data | Big change split across parallel worktrees and subagents |
-| 006 | Item passives and on-hit effects | Spec flags data conflicts, more evals |
-| 007 | Shareable build URLs | `secure-web-review`, input validation |
-| 008 | Patch day (when it lands): data changes, evals flip | Maintain loop, triggered by the real world |
-| 009 | Optimizer: best item for a slot, then the best full build | Performance, evals as a safety net, rehearsed rollback |
-| 010 | Runes | Policy and spec conflicts, agent evals after `CLAUDE.md` changes |
+| #   | Change                                                                                                                        | Plays it exercises                                               |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 002 | Target = an enemy champion at a level + their items                                                                           | Full loop on a feature, plan mode, verifier screenshots          |
+| 003 | Bug: % armor pen and lethality applied in the wrong order (a real one if it appears, otherwise a seeded one, labeled as such) | Failing test first, fix-mode hook                                |
+| 004 | Item compare: swap one slot and see the difference in every number                                                            | UX skill, design stage                                           |
+| 005 | Ability damage (Q/W/E/R) from CommunityDragon data                                                                            | Big change split across parallel worktrees and subagents         |
+| 006 | Item passives and on-hit effects                                                                                              | Spec flags data conflicts, more evals                            |
+| 007 | Shareable build URLs                                                                                                          | `secure-web-review`, input validation                            |
+| 008 | Patch day (when it lands): data changes, evals flip                                                                           | Maintain loop, triggered by the real world                       |
+| 009 | Optimizer: best item for a slot, then the best full build                                                                     | Performance, evals as a safety net, rehearsed rollback           |
+| 010 | Runes                                                                                                                         | Policy and spec conflicts, agent evals after `CLAUDE.md` changes |
 
 Incidents and security findings are added when they happen. If none happen by 009, one is staged as a labeled drill.
 
