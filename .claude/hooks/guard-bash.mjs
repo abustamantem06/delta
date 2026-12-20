@@ -27,7 +27,10 @@ for (const push of cmd.matchAll(/\bgit\s+push\b([^;&|]*)/g)) {
     .trim()
     .split(/\s+/)
     .filter((a) => a && !a.startsWith("-"));
-  const targetsMain = args.slice(1).some((ref) => /(^|[:+/])main$/.test(ref));
+  const dest = (ref) => ref.split(":").pop().replace(/^\+/, "");
+  const isMain = (d) =>
+    /(^|\/)main$/.test(d) || ((d === "HEAD" || d === "@") && currentBranch() === "main");
+  const targetsMain = args.slice(1).some((ref) => isMain(dest(ref)));
   const bareOnMain = args.length <= 1 && currentBranch() === "main";
   if (targetsMain || bareOnMain) {
     block("Blocked: pushing to main is not allowed. Push a branch and open a PR.");

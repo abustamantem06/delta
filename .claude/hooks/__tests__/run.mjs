@@ -9,7 +9,7 @@ export function run(script, input, env = {}) {
   const res = spawnSync("node", [path.join(hooksDir, script)], {
     input: stdin,
     encoding: "utf8",
-    env: { ...process.env, RELEASE_APPROVAL: "", ...env },
+    env: { ...process.env, RELEASE_APPROVAL: "", CLAUDE_PROJECT_DIR: "", ...env },
   });
-  return { code: res.status, stderr: res.stderr };
+  return { code: res.status, stderr: res.stderr, stdout: res.stdout };
 }

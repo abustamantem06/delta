@@ -28,6 +28,19 @@ describe("guard-bash", () => {
     expect(run("guard-bash.mjs", bash("git push"), branch("main")).code).toBe(2);
   });
 
+  it.each([["git push origin HEAD"], ["git push -u origin HEAD"], ["git push origin @"]])(
+    "blocks %s while on main",
+    (cmd) => {
+      expect(run("guard-bash.mjs", bash(cmd), branch("main")).code).toBe(2);
+    },
+  );
+
+  it("allows git push -u origin HEAD on a feature branch", () => {
+    expect(run("guard-bash.mjs", bash("git push -u origin HEAD"), branch("foundation")).code).toBe(
+      0,
+    );
+  });
+
   it("allows pushing a feature branch", () => {
     expect(
       run("guard-bash.mjs", bash("git push -u origin foundation"), branch("foundation")).code,

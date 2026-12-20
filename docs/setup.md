@@ -12,9 +12,9 @@ Check: Settings → Secrets and variables → Actions lists `CLAUDE_CODE_OAUTH_T
 ## 2. Cloudflare
 
 1. Create a free Cloudflare account. Under Workers & Pages, make sure your `workers.dev` subdomain is enabled.
-2. My Profile → API Tokens → Create token → template **Edit Cloudflare Workers** → create. Copy the token.
+2. My Profile → API Tokens → Create token → **Custom token**: permission Account → Workers Scripts → Edit, account resources limited to your one account. Copy the token.
 3. Copy your **Account ID** (Workers & Pages overview, right sidebar).
-4. In GitHub, add two repo secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. Do this after creating the `production` environment in step 3. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as **environment secrets on `production`**, not as repository secrets. Repository secrets can be read by a workflow on any branch, which would get around the approval gate.
 5. Workers & Pages → Create → Import a repository → this repo. Settings:
    - Project name: `delta` (must match `apps/web/wrangler.jsonc`)
    - Root directory: `/`
@@ -24,9 +24,9 @@ Check: Settings → Secrets and variables → Actions lists `CLAUDE_CODE_OAUTH_T
    - Builds for non-production branches: enabled
    - Environment variable `NODE_VERSION` = `22`
 
-   Both deploy commands only **upload** a version with a preview URL. Nothing reaches production except through the **Release** workflow.
+   Both deploy commands only **upload** a version with a preview URL. Production changes go through the **Release** workflow. Known limit: Workers Builds runs branch code with its own Cloudflare build token, so this holds for honest code; the PR review and the maintainer's merge are the backstop.
 
-Check: the first build finishes and the Cloudflare dashboard shows a version for `delta`.
+Check: Settings → Environments → `production` lists both secrets, Settings → Secrets → Actions does not, and the first build finishes and the Cloudflare dashboard shows a version for `delta`.
 
 ## 3. GitHub gates
 

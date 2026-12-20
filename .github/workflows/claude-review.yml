@@ -50,17 +50,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-        run: |
-          tally=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json comments \
-            --jq "[.comments[] | select(.createdAt >= \"$REVIEW_START\") | .body | select(test(\"Review tally: Important=\"))] | last // \"\"")
-          line=$(printf '%s\n' "$tally" | grep -oE 'Review tally: Important=[0-9]+ Nit=[0-9]+' | tail -1)
-          if [ -z "$line" ]; then
-            echo "::error::No review tally found from this run."
-            exit 1
-          fi
-          echo "$line"
-          important=$(printf '%s' "$line" | sed -E 's/.*Important=([0-9]+).*/\1/')
-          if [ "$important" -gt 0 ]; then
-            echo "::error::Claude review found $important Important finding(s)."
-            exit 1
-          fi
+        run: gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json comments | node .github/scripts/review-tally.mjs "$REVIEW_START"

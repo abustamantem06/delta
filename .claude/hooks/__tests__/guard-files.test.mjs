@@ -99,6 +99,53 @@ describe("guard-files", () => {
     });
   });
 
+  describe("after Claude has cd'd into a subfolder", () => {
+    const env = { CLAUDE_PROJECT_DIR: "/repo" };
+    it("still blocks the lockfile by absolute path", () => {
+      expect(
+        run("guard-files.mjs", write("/repo/pnpm-lock.yaml", "x", "/repo/apps/web"), env).code,
+      ).toBe(2);
+    });
+    it("still blocks generated patch data", () => {
+      expect(
+        run(
+          "guard-files.mjs",
+          write("/repo/packages/data/patches/a.json", "x", "/repo/apps/web"),
+          env,
+        ).code,
+      ).toBe(2);
+    });
+    it("finds the fix-mode marker at the project root", () => {
+      const dir = mkdtempSync(path.join(tmpdir(), "delta-hook-"));
+      mkdirSync(path.join(dir, ".claude/state"), { recursive: true });
+      writeFileSync(path.join(dir, ".claude/state/fix-mode"), "");
+      const sub = path.join(dir, "apps/web");
+      const { code } = run("guard-files.mjs", write(path.join(sub, "src/App.test.tsx"), "x", sub), {
+        CLAUDE_PROJECT_DIR: dir,
+      });
+      expect(code).toBe(2);
+    });
+  });
+
+  describe("guardrail files need the maintainer's confirmation", () => {
+    it.each([
+      ["/repo/.github/workflows/claude-review.yml"],
+      ["/repo/.claude/hooks/guard-bash.mjs"],
+      ["/repo/.claude/settings.json"],
+      ["/repo/REVIEW.md"],
+      ["/repo/CODEOWNERS"],
+    ])("asks before editing %s", (p) => {
+      const { code, stdout } = run("guard-files.mjs", write(p));
+      expect(code).toBe(0);
+      const out = JSON.parse(stdout);
+      expect(out.hookSpecificOutput.permissionDecision).toBe("ask");
+    });
+
+    it("does not ask for ordinary files", () => {
+      expect(run("guard-files.mjs", write("/repo/apps/web/src/App.tsx")).stdout).toBe("");
+    });
+  });
+
   it("blocks unreadable input", () => {
     expect(run("guard-files.mjs", "{not json").code).toBe(2);
   });
