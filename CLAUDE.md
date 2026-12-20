@@ -34,7 +34,7 @@ A one-screen League of Legends build calculator. Static site, no backend. Design
 1. `/intent` writes `intent/NNN-slug/intent.md` as a PR. Merge = accepted.
 2. `/spec` writes `spec.md` next to it as a PR. Merge = approved.
 3. Build sessions start in plan mode from `spec.md`. Commit the approved `plan.md`; if the work departs from it, update `plan.md` in the same PR.
-4. Open a PR. Claude reviews it against `REVIEW.md`. Only the maintainer merges and approves releases.
+4. Open a PR. Claude reviews it against `REVIEW.md`. Only the maintainer merges and approves releases. Never use `@claude` on a PR from a fork.
 
 Parallel work: `claude --worktree <name>`, 2–3 sessions at most, split by files using `plan.md`.
 Auto mode is fine when the spec is tight, the blast radius is small and tests cover the change.
